@@ -191,3 +191,20 @@ Rotas: POST `/api/backups/codigo`, POST `/api/backups/entrar`, POST `/api/backup
 ### Painel administrativo de gestão
 
 Execute `supabase/management_panel.sql` depois do SQL dos backups. Habilite apenas o e-mail administrativo confirmado seguindo a instrução comentada no SQL. `/api/gestao/sessao`, `/produtores` e `/produtores/:id?safra=ID` exigem sessão Supabase e papel administrativo ativo. A lista inclui contas com backups enviados, sem autorização separada do produtor. O aplicativo e a política informam o uso das cópias para acompanhamento de gestão. Não altera dados e não envia backups automaticamente. A API registra listagens e consultas em `safratab_management_audit`; falhas de auditoria impedem a entrega dos dados. Chaves administrativas permanecem no servidor.
+
+## Previsão do tempo
+
+Configure `WEATHERAPI_KEY` no ambiente do servidor para habilitar
+`POST /api/previsao-tempo`. A chave fica no servidor. O aplicativo aceita
+`--dart-define=PREVISAO_TEMPO_API_URL=...` para testar outra instância.
+
+O plano Free do WeatherAPI.com tem cobertura mundial, permite uso comercial e
+inclui 3 dias de previsão, 100 mil chamadas por mês e até 10 solicitações por
+segundo. Uma consulta por município pode consumir uma chamada de busca e uma de
+previsão. A API reutiliza respostas por uma hora e o app exibe o último resultado
+por até 24 horas. O horário mostrado corresponde à obtenção da previsão pelo
+servidor. O app inclui os créditos e o aviso de uso informativo.
+
+[Plano e cotas](https://www.weatherapi.com/pricing) ·
+[Termos de uso](https://www.weatherapi.com/terms) ·
+[Documentação da previsão](https://www.weatherapi.com/docs/forecast-api/)

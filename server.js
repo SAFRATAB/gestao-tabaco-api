@@ -11,6 +11,7 @@ const { trialRouter } = require('./trial_access');
 const { createTrialStore } = require('./supabase_trial_store');
 const { backupRouter } = require('./backup_access');
 const { managementRouter } = require('./management_access');
+const { previsaoRouter } = require('./previsao_tempo');
 
 const app = express();
 // Reconhecer o proxy reverso do Render
@@ -25,6 +26,7 @@ app.use(cors());
 app.use('/api/backups', backupRouter());
 app.use('/api/gestao', managementRouter());
 app.use(express.json({ limit: '1mb' }));
+app.use('/api/previsao-tempo', previsaoRouter());
 app.use('/api/saframor', saframorAccessRouter());
 let trialStore;
 const trialLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false });
