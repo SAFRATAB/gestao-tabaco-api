@@ -78,3 +78,36 @@ test('responde com erro estável sem expor a chave quando o provedor falha', asy
   assert.deepEqual(await resposta.json(), { erro: 'previsao_indisponivel' });
   assert.equal((await chamar({ lat: 500, lng: -50 })).status, 400);
 });
+
+test('tenta consulta direta para município com UF e confere a localização retornada', async (t) => {
+  let regiao = 'Rio Grande do Sul';
+  const chamar = await rota(t, {
+    chave: 'teste',
+    consultar: async url => {
+      if (url.pathname.endsWith('/search.json')) return Response.json([]);
+      assert.equal(url.searchParams.get('q'), 'Santa Cruz do Sul, Rio Grande do Sul, Brazil');
+      return Response.json({
+        ...clima,
+        location: { name: 'Santa Cruz do Sul', country: 'Brazil', region: regiao },
+      });
+    },
+  });
+  regiao = 'Santa Catarina';
+  assert.equal((await chamar({ municipio: 'Santa Cruz do Sul (RS)' })).status, 404);
+  regiao = 'Rio Grande do Sul';
+  const resposta = await chamar({ municipio: 'Santa Cruz do Sul-RS' });
+  assert.equal(resposta.status, 200);
+  assert.equal((await resposta.json()).municipio, 'Santa Cruz do Sul, Rio Grande do Sul');
+});
+
+test('distingue chave rejeitada e limite sem retornar detalhes do provedor', async (t) => {
+  let code = 2006;
+  const chamar = await rota(t, {
+    chave: 'teste',
+    consultar: async () => Response.json({ error: { code, message: 'detalhe privado' } }, { status: 403 }),
+  });
+  const consulta = { lat: -25, lng: -50 };
+  assert.deepEqual(await (await chamar(consulta)).json(), { erro: 'previsao_nao_configurada' });
+  code = 2007;
+  assert.deepEqual(await (await chamar(consulta)).json(), { erro: 'previsao_limite_atingido' });
+});
