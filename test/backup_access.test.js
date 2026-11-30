@@ -86,3 +86,27 @@ test('código expirado retornado como 403 pelo Supabase orienta pedir outro, sem
   const store = new SupabaseBackupStore({ url:'https://teste.supabase.co', key:'somente-servidor', request:async()=>json({code:'otp_expired',msg:'secret-message-not-to-display'},403) });
   await assert.rejects(store.verifyCode('admin@example.com','12345678'), error => error.status===400 && /já utilizado/.test(error.message) && !error.message.includes('secret-message'));
 });
+test('lista três cópias e remove somente as anteriores da mesma conta', async () => {
+  const recentes = Array.from({ length: 4 }, () => ({ id: crypto.randomUUID() }));
+  const antigos = recentes.slice(3).map(({ id }) => ({
+    id, object_path: `${owner}/${id}.safratab`,
+  }));
+  const removidos = [];
+  const store = new SupabaseBackupStore({
+    url: 'https://teste.supabase.co',
+    key: 'somente-servidor',
+    request: async (url, opts) => {
+      const consulta = new URL(url).searchParams;
+      if (opts.method === 'DELETE') {
+        removidos.push(url.includes('/storage/')
+          ? JSON.parse(opts.body).prefixes[0] : consulta.get('id'));
+        return json({});
+      }
+      assert.equal(consulta.get('user_id'), `eq.${owner}`);
+      assert.equal(consulta.get('order'), 'created_at.desc,id.desc');
+      return json(consulta.get('offset') === '3' ? antigos : recentes);
+    },
+  });
+  assert.deepEqual(await store.list(owner), recentes.slice(0, 3));
+  assert.deepEqual(removidos, [antigos[0].object_path, `eq.${antigos[0].id}`]);
+});

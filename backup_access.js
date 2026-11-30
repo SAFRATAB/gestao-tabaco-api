@@ -83,7 +83,9 @@ class SupabaseBackupStore {
     return user.id;
   }
   async list(userId) {
-    return (await this.call(`/rest/v1/safratab_backups?user_id=eq.${userId}&select=id,created_at,bytes,sha256&order=created_at.desc&limit=20`)).json();
+    const rows = await (await this.call(`/rest/v1/safratab_backups?user_id=eq.${userId}&select=id,created_at,bytes,sha256&order=created_at.desc,id.desc&limit=4`)).json();
+    if (rows.length > 3) await this.prune(userId).catch(() => {});
+    return rows.slice(0, 3);
   }
   async save(userId, bytes) {
     await validateArchive(bytes);
@@ -107,7 +109,7 @@ class SupabaseBackupStore {
     return this.call(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: [path] } });
   }
   async prune(userId) {
-    const rows = await (await this.call(`/rest/v1/safratab_backups?user_id=eq.${userId}&select=id,object_path&order=created_at.desc&offset=5&limit=100`)).json();
+    const rows = await (await this.call(`/rest/v1/safratab_backups?user_id=eq.${userId}&select=id,object_path&order=created_at.desc,id.desc&offset=3&limit=100`)).json();
     for (const row of rows) {
       if (row.object_path !== `${userId}/${row.id}.safratab` || !uuid.test(row.id)) continue;
       await this.deleteObject(row.object_path);
