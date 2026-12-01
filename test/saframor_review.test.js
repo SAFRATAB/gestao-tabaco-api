@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { saframorReviewRouter } = require('../saframor_review');
+const crypto = require('node:crypto');
+const { saframorReviewRouter, configuracaoAvaliacaoSaframor } = require('../saframor_review');
 const { verifyServiceToken } = require('../service_auth');
 async function iniciar(t, options = {}) {
   const app = express(); app.use(express.json());
@@ -34,4 +35,25 @@ test('trocar chave revoga credenciais anteriores e limita tentativas', async t =
   assert.equal((await (await outro('verificar',{token:a.token})).json()).autorizado,false);
   for(let i=0;i<9;i++) await post('ativar',{codigo:'errado'});
   assert.equal((await post('ativar',{codigo:'errado'})).status,429);
+});
+
+test('reutiliza configuração existente do SAFRATAB sem exigir novas variáveis', async t => {
+  const key = 'chave-ficticia-existente-com-32-caracteres';
+  const config = configuracaoAvaliacaoSaframor({SAFRATAB_REVIEW_CODE:'123456', SAFRATAB_REVIEW_SIGNING_KEY:key});
+  const post = await iniciar(t, config);
+  const r = await post('ativar',{codigo:'123456'}); assert.equal(r.status,200);
+  const a = await r.json();
+  assert.equal((await (await post('verificar',{token:a.token})).json()).autorizado,true);
+  assert.equal(verifyServiceToken(a.serviceToken,{aplicativo:'saframor'}),true);
+  assert.equal(verifyServiceToken(a.serviceToken),false);
+  // Mesmo segredo de assinatura, mas uma credencial SAFRATAB não abre o SAFRAMOR.
+  const tab = Buffer.from(JSON.stringify({type:'review',expiraEm:new Date(Date.now()+3600000).toISOString()})).toString('base64url');
+  const assinatura = crypto.createHmac('sha256',key).update(tab).digest('base64url');
+  assert.equal((await (await post('verificar',{token:`${tab}.${assinatura}`})).json()).autorizado,false);
+  const proprio = configuracaoAvaliacaoSaframor({SAFRATAB_REVIEW_CODE:'123456',SAFRATAB_REVIEW_SIGNING_KEY:key,SAFRAMOR_REVIEW_CODE:'codigo-ficticio-proprio-do-morango',SAFRAMOR_REVIEW_SIGNING_KEY:'outra-chave-ficticia-com-32-caracteres'});
+  assert.equal(proprio.codigo,'codigo-ficticio-proprio-do-morango');
+  assert.equal(proprio.codigoMinimo,16);
+  assert.notEqual(proprio.signingKey,key);
+  const ausente = configuracaoAvaliacaoSaframor({});
+  assert.equal((await (await iniciar(t,ausente))('ativar',{codigo:'123456'})).status,503);
 });

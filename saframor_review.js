@@ -4,12 +4,22 @@ const rateLimit = require('express-rate-limit');
 const { issueServiceToken } = require('./service_auth');
 const TTL = 30 * 86400000;
 const igual = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(), crypto.createHash('sha256').update(b).digest());
-function saframorReviewRouter({ codigo = process.env.SAFRAMOR_REVIEW_CODE || '', signingKey = process.env.SAFRAMOR_REVIEW_SIGNING_KEY || '', now = Date.now } = {}) {
+function configuracaoAvaliacaoSaframor(env = process.env) {
+  const proprio = !!env.SAFRAMOR_REVIEW_CODE;
+  return {
+    codigo: env.SAFRAMOR_REVIEW_CODE || env.SAFRATAB_REVIEW_CODE || '',
+    signingKey: env.SAFRAMOR_REVIEW_SIGNING_KEY || env.SAFRATAB_REVIEW_SIGNING_KEY || '',
+    // Mantém compatibilidade com o código do SAFRATAB já configurado.
+    codigoMinimo: proprio || !env.SAFRATAB_REVIEW_CODE ? 16 : 1,
+  };
+}
+function saframorReviewRouter(options = {}) {
+  const { codigo, signingKey, codigoMinimo, now = Date.now } = { ...configuracaoAvaliacaoSaframor(), ...options };
   const router = express.Router();
   router.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Aguarde antes de tentar autorizar a avaliação novamente.' } }));
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (codigo.length < 16 || codigo.length > 200 || codigo !== codigo.trim() || signingKey.length < 32 || codigo === signingKey) {
+    if (codigo.length < codigoMinimo || codigo.length > 200 || codigo !== codigo.trim() || signingKey.length < 32 || codigo === signingKey) {
       return res.status(503).json({ error: 'Acesso de avaliação do SAFRAMOR ainda não configurado.' });
     }
     next();
@@ -39,4 +49,4 @@ function saframorReviewRouter({ codigo = process.env.SAFRAMOR_REVIEW_CODE || '',
   });
   return router;
 }
-module.exports = { saframorReviewRouter };
+module.exports = { saframorReviewRouter, configuracaoAvaliacaoSaframor };
