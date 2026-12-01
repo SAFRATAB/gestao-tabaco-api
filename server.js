@@ -12,6 +12,7 @@ const { createTrialStore } = require('./supabase_trial_store');
 const { backupRouter } = require('./backup_access');
 const { managementRouter } = require('./management_access');
 const { previsaoRouter } = require('./previsao_tempo');
+const { suporteRouter } = require('./suporte');
 
 const app = express();
 // Reconhecer o proxy reverso do Render
@@ -25,6 +26,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15 MB
 app.use(cors());
 app.use('/api/backups', backupRouter());
 app.use('/api/gestao', managementRouter());
+app.use('/api/suporte', suporteRouter());
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/previsao-tempo', previsaoRouter());
 app.use('/api/saframor', saframorAccessRouter());
