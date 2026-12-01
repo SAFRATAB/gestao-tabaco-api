@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const crypto = require('node:crypto');
 const { issueServiceToken, requireServiceAccess } = require('./service_auth');
 const { saframorAccessRouter, saframorUsageLimiter } = require('./saframor_access');
+const { saframorReviewRouter } = require('./saframor_review');
 const { perfilMorango } = require('./nota_morango');
 const { subscriptionStatus } = require('./subscription_policy');
 const { trialRouter } = require('./trial_access');
@@ -30,6 +31,7 @@ app.use('/api/suporte', suporteRouter());
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/previsao-tempo', previsaoRouter());
 app.use('/api/saframor', saframorAccessRouter());
+app.use('/api/saframor/avaliacao', saframorReviewRouter());
 let trialStore;
 const trialLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false });
 app.use('/api/teste-gratuito', trialLimiter, trialRouter(() => {

@@ -219,3 +219,7 @@ Se o produtor escolher e-mail, o endereço dele vai no campo de resposta da
 mensagem. Se escolher WhatsApp, o número aparece no corpo para a equipe
 responder pelo canal escolhido. A API só confirma o envio depois que o
 provedor aceita a mensagem.
+
+### Avaliadores do SAFRAMOR
+
+Configure `SAFRAMOR_REVIEW_CODE` (16–200 caracteres) e `SAFRAMOR_REVIEW_SIGNING_KEY` (segredo diferente, mínimo 32 caracteres) no servidor. As rotas `POST /api/saframor/avaliacao/ativar` e `/verificar` emitem/revalidam credenciais de 30 dias e fornecem autorização de NF somente para o SAFRAMOR, mantendo limites de uso existentes. Sem as variáveis, o recurso permanece desabilitado. A chave de assinatura nunca deve ser enviada ao app ou ao Google Play. Troque-a para revogar credenciais já emitidas. O produto de assinatura do SAFRAMOR ainda precisa ser configurado separadamente; esse acesso de avaliação não implementa cobrança.
