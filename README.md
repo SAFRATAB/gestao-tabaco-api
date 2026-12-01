@@ -208,3 +208,14 @@ servidor. O app inclui os créditos e o aviso de uso informativo.
 [Plano e cotas](https://www.weatherapi.com/pricing) ·
 [Termos de uso](https://www.weatherapi.com/terms) ·
 [Documentação da previsão](https://www.weatherapi.com/docs/forecast-api/)
+
+## Ajuda no aplicativo
+
+Para habilitar `POST /api/suporte`, configure `SUPORTE_RESEND_API_KEY` e
+`SUPORTE_EMAIL_REMETENTE` no Render. O remetente precisa pertencer a um domínio
+verificado no Resend. O destinatário é `suporte.safratab@gmail.com`.
+
+Se o produtor escolher e-mail, o endereço dele vai no campo de resposta da
+mensagem. Se escolher WhatsApp, o número aparece no corpo para a equipe
+responder pelo canal escolhido. A API só confirma o envio depois que o
+provedor aceita a mensagem.
