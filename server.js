@@ -12,6 +12,7 @@ const { trialRouter } = require('./trial_access');
 const { createTrialStore } = require('./supabase_trial_store');
 const { backupRouter } = require('./backup_access');
 const { managementRouter } = require('./management_access');
+const { propertyRegistrationRouter } = require('./property_registration');
 const { previsaoRouter } = require('./previsao_tempo');
 const { suporteRouter } = require('./suporte');
 
@@ -25,8 +26,19 @@ const OPENAI_MODEL = (process.env.OPENAI_MODEL || 'gpt-5.6-luna').trim();
 const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15 MB
 
 app.use(cors());
+app.get('/gestao/propriedades', (req, res) => {
+  res.set({
+    'Cache-Control': 'no-store',
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    'X-Robots-Tag': 'noindex',
+  }).sendFile('propriedades.html', { root: `${__dirname}/management` });
+});
+app.get('/gestao/propriedades.js', (req, res) => {
+  res.sendFile('propriedades.js', { root: `${__dirname}/management` });
+});
 app.use('/api/backups', backupRouter());
 app.use('/api/gestao', managementRouter());
+app.use('/api/cadastros', propertyRegistrationRouter());
 app.use('/api/suporte', suporteRouter());
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/previsao-tempo', previsaoRouter());

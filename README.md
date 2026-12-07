@@ -225,3 +225,10 @@ provedor aceita a mensagem.
 Por padrão, o SAFRAMOR reutiliza `SAFRATAB_REVIEW_CODE` e `SAFRATAB_REVIEW_SIGNING_KEY` já configurados no servidor. Não é necessário cadastrar novas variáveis no Render: basta publicar a atualização. As rotas `POST /api/saframor/avaliacao/ativar` e `/verificar` emitem credenciais próprias de 30 dias e autorização de NF somente para o SAFRAMOR, preservando os limites existentes. As credenciais dos aplicativos não são intercambiáveis, mesmo usando o mesmo código de entrada.
 
 Opcionalmente, `SAFRAMOR_REVIEW_CODE` (16–200 caracteres) e `SAFRAMOR_REVIEW_SIGNING_KEY` (mínimo 32 caracteres) permitem substituir o código e a chave compartilhados. O código legado do SAFRATAB é aceito com seu tamanho existente. Sem configuração válida em nenhuma das opções, o recurso fica desabilitado. Nunca envie a chave de assinatura ao app nem ao Google Play. Rotacionar uma chave compartilhada pode revogar credenciais dos dois apps. Esse acesso não ativa cobrança; o produto de assinatura do SAFRAMOR ainda precisa ser configurado separadamente.
+
+#### Propriedades cadastradas
+
+1. Aplique `supabase/property_registrations.sql` após `supabase/management_panel.sql` e publique a API antes de distribuir a versão atualizada do app.
+2. Acesse `/gestao/propriedades` na origem da API e entre com o e-mail administrativo habilitado. A página usa a autenticação por código e o papel administrativo do painel de gestão.
+3. O formulário da propriedade é enviado por `PUT /api/cadastros/propriedade`. O app guarda o cadastro no aparelho e repete o envio quando estiver em uso e tiver conexão. A credencial aleatória fica no aparelho, e somente seu hash é gravado no Supabase. A mesma instalação atualiza o registro existente, e tentativas antigas não sobrescrevem edições posteriores.
+4. Para integrar a lista a outra interface do painel, use `GET /api/gestao/propriedades?offset=0` com o token da sessão administrativa. A resposta contém até 50 registros em `propriedades` e o próximo deslocamento em `proximo`. A API audita cada consulta. O cadastro aparece independentemente de o produtor ter enviado um backup.
