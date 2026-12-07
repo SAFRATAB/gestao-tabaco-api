@@ -19,6 +19,15 @@ class ManagementStore extends SupabaseBackupStore {
     await this.audit(admin, null, 'list');
     return rows;
   }
+  async properties(admin, offset) {
+    await this.role(admin);
+    const rows = await (await this.call(
+      `/rest/v1/safratab_property_registrations?select=id,property,created_at,updated_at&order=updated_at.desc,id&limit=51&offset=${offset}`,
+    )).json();
+    await this.role(admin);
+    await this.audit(admin, null, 'list_properties');
+    return { propriedades: rows.slice(0, 50), proximo: rows.length > 50 ? offset + 50 : null };
+  }
   async report(admin, producer, safraId) {
     await this.role(admin);
     const copies = await this.list(producer);
@@ -50,6 +59,13 @@ function managementRouter(getStore = () => new ManagementStore()) {
   const safe = fn => async (req,res) => { try { await fn(req,res); } catch(e) { res.status(e.status || 503).json({ error: e.status ? e.message : 'Não foi possível consultar o acompanhamento. Tente novamente.' }); } };
   router.get('/sessao', safe(async (req,res) => { await getStore().role(req.managementUser); res.json({ authorized:true }); }));
   router.get('/produtores', safe(async (req,res) => res.json({ produtores: await getStore().producers(req.managementUser) })));
+  router.get('/propriedades', safe(async (req, res) => {
+    const offset = req.query.offset ?? '0';
+    if (typeof offset !== 'string' || !/^\d{1,8}$/.test(offset)) {
+      return res.status(400).json({ error: 'Página inválida.' });
+    }
+    res.json(await getStore().properties(req.managementUser, Number(offset)));
+  }));
   let lendo = false;
   router.get('/produtores/:id', safe(async (req,res) => {
     if (!uuid.test(req.params.id) || (req.query.safra && (typeof req.query.safra !== 'string' || req.query.safra.length > 100))) return res.status(400).json({ error:'Produtor ou safra inválidos.' });

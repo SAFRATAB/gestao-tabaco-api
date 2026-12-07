@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Propriedades cadastradas | SafraTab</title>
+  <script src="/gestao/propriedades.js" defer></script>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #193425; background: #f4f7f3; }
+    body { margin: 0; }
+    header { background: #09563c; color: white; padding: 1rem max(1rem, calc((100% - 68rem) / 2)); }
+    main { max-width: 68rem; padding: 1rem; margin: auto; }
+    h1 { margin: .25rem 0 1rem; }
+    form, article { background: white; border: 1px solid #cbd9cf; padding: 1rem; border-radius: .75rem; }
+    form { display: grid; gap: .65rem; max-width: 25rem; }
+    form[hidden], section[hidden], button[hidden] { display: none; }
+    input, button { font: inherit; padding: .65rem; border: 1px solid #50735d; border-radius: .4rem; }
+    button { cursor: pointer; color: white; background: #09563c; }
+    button:disabled { opacity: .65; cursor: wait; }
+    button.secondary { background: white; color: #09563c; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+    #propriedades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; }
+    article { overflow-wrap: anywhere; }
+    h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .4rem .75rem; }
+    dt { font-weight: 600; }
+    dd { margin: 0; white-space: pre-wrap; }
+    #status { min-height: 1.5rem; }
+    #status[data-error] { color: #8a2921; }
+  </style>
+</head>
+<body>
+  <header>SafraTab · Gestão</header>
+  <main>
+    <h1>Propriedades cadastradas</h1>
+    <form id="solicitar">
+      <label for="email">E-mail administrativo</label>
+      <input id="email" type="email" autocomplete="email" maxlength="254" required>
+      <button>Receber código</button>
+    </form>
+    <form id="entrar" hidden>
+      <label for="codigo">Código enviado por e-mail</label>
+      <input id="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required>
+      <button>Entrar</button>
+      <button id="outro-email" type="button" class="secondary">Trocar e-mail ou pedir novo código</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="resultados" aria-label="Cadastros" hidden>
+      <nav aria-label="Ações do painel">
+        <button id="atualizar" type="button" class="secondary">Atualizar</button>
+        <button id="sair" type="button" class="secondary">Sair</button>
+      </nav>
+      <div id="propriedades"></div>
+      <nav aria-label="Páginas dos cadastros">
+        <button id="anterior" type="button" class="secondary" hidden>Anterior</button>
+        <button id="proximo" type="button" class="secondary" hidden>Próxima</button>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>
