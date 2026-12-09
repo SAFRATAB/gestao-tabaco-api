@@ -413,33 +413,39 @@ async function googleAccessToken() {
 
 // Recebe o purchaseToken retornado pelo Google Play Billing no dispositivo.
 // O produto e o pacote são fixos no servidor para impedir consultas arbitrárias.
-app.post('/api/assinatura/verificar', subscriptionLimiter, async (req, res) => {
-  const purchaseToken = req.body?.purchaseToken;
-  if (typeof purchaseToken !== 'string' || purchaseToken.length < 10 || purchaseToken.length > 4096) {
-    return res.status(400).json({ ativa: false, error: 'Token de compra inválido.' });
-  }
-  try {
-    const accessToken = await googleAccessToken();
-    const endpoint = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(GOOGLE_PACKAGE_NAME)}/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`;
-    const response = await fetch(endpoint, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (response.status === 404 || response.status === 400) {
-      return res.json({ ativa: false });
+function verificarAssinaturaGoogle(packageName, productId, aplicativo) {
+  return async (req, res) => {
+    const purchaseToken = req.body?.purchaseToken;
+    if (typeof purchaseToken !== 'string' || purchaseToken.length < 10 || purchaseToken.length > 4096) {
+      return res.status(400).json({ ativa: false, error: 'Token de compra inválido.' });
     }
-    if (!response.ok) {
-      console.error('Google Play subscription API HTTP', response.status);
-      return res.status(503).json({ error: 'Não foi possível validar a assinatura no Google Play.' });
+    try {
+      const accessToken = await googleAccessToken();
+      const endpoint = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`;
+      const response = await fetch(endpoint, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.status === 404 || response.status === 400) {
+        return res.json({ ativa: false });
+      }
+      if (!response.ok) {
+        console.error('Google Play subscription API HTTP', response.status);
+        return res.status(503).json({ error: 'Não foi possível validar a assinatura no Google Play.' });
+      }
+      const purchase = await response.json();
+      const status = subscriptionStatus(purchase, productId);
+      return res.json({ ...status, ...(status.ativa ? { serviceToken: issueServiceToken({ aplicativo, expiresAt: aplicativo === 'saframor' ? Date.parse(status.expiraEm) : Infinity }) } : {}) });
+    } catch (error) {
+      console.error('Falha ao verificar assinatura:', error.message);
+      return res.status(503).json({ error: 'Validação de assinatura temporariamente indisponível.' });
     }
-    const purchase = await response.json();
-    const status = subscriptionStatus(purchase, GOOGLE_SUBSCRIPTION_ID);
-    return res.json({ ...status, ...(status.ativa ? { serviceToken: issueServiceToken() } : {}) });
-  } catch (error) {
-    console.error('Falha ao verificar assinatura:', error.message);
-    return res.status(503).json({ error: 'Validação de assinatura temporariamente indisponível.' });
-  }
-});
+  };
+}
+app.post('/api/assinatura/verificar', subscriptionLimiter,
+  verificarAssinaturaGoogle(GOOGLE_PACKAGE_NAME, GOOGLE_SUBSCRIPTION_ID, 'safratab'));
+app.post('/api/saframor/assinatura/verificar', subscriptionLimiter,
+  verificarAssinaturaGoogle('br.com.saframor.app', 'saframor_premium', 'saframor'));
 
 // Acesso temporário de avaliação. Configure SAFRATAB_REVIEW_CODE e
 // SAFRATAB_REVIEW_SIGNING_KEY (segredos distintos) nas variáveis do Render.
