@@ -66,6 +66,7 @@ test('lista exige sessão e papel de administrador e audita a consulta paginada'
       }
       if (pathname.endsWith('/safratab_property_registrations')) {
         assert.equal(searchParams.get('select'), 'id,property,created_at,updated_at');
+        assert.equal(searchParams.get('property->>removido'), 'is.null');
         assert.equal(searchParams.get('offset'), '50');
         return Response.json(Array.from({ length: 51 }, (_, id) => ({ id, property })));
       }
@@ -92,4 +93,26 @@ test('lista exige sessão e papel de administrador e audita a consulta paginada'
   assert.equal(body.propriedades.length, 50);
   assert.equal(body.propriedades[0].property.whatsapp, property.whatsapp);
   assert.ok(calls.at(-1).endsWith('/safratab_management_audit'));
+});
+
+test('SAFRAMOR mantém cadastro separado e retira dados do painel por revisão', async t => {
+  const writes = [];
+  const url = await serve(t, propertyRegistrationRouter(() => ({
+    saveProperty: async (...args) => writes.push(args),
+  }), { aplicativo: 'saframor' }));
+  const secret = 'ab'.repeat(32);
+  async function send(body) {
+    return fetch(`${url}/propriedade`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+  assert.equal((await send({ ...property, aplicativo: 'safratab', revisao: 11 })).status, 204);
+  assert.equal((await send({ remover: true, revisao: 12 })).status, 204);
+  const hash = createHash('sha256').update(`saframor:${secret}`).digest('hex');
+  assert.deepEqual(writes, [
+    [hash, 11, { ...property, aplicativo: 'saframor' }],
+    [hash, 12, { aplicativo: 'saframor', removido: true }],
+  ]);
 });

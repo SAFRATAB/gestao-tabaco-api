@@ -19,10 +19,12 @@ class ManagementStore extends SupabaseBackupStore {
     await this.audit(admin, null, 'list');
     return rows;
   }
-  async properties(admin, offset) {
+  async properties(admin, offset, aplicativo) {
     await this.role(admin);
+    const filtro = aplicativo === 'saframor' ? '&property->>aplicativo=eq.saframor'
+      : aplicativo === 'safratab' ? '&property->>aplicativo=is.null' : '';
     const rows = await (await this.call(
-      `/rest/v1/safratab_property_registrations?select=id,property,created_at,updated_at&order=updated_at.desc,id&limit=51&offset=${offset}`,
+      `/rest/v1/safratab_property_registrations?select=id,property,created_at,updated_at&property->>removido=is.null${filtro}&order=updated_at.desc,id&limit=51&offset=${offset}`,
     )).json();
     await this.role(admin);
     await this.audit(admin, null, 'list_properties');
@@ -61,10 +63,14 @@ function managementRouter(getStore = () => new ManagementStore()) {
   router.get('/produtores', safe(async (req,res) => res.json({ produtores: await getStore().producers(req.managementUser) })));
   router.get('/propriedades', safe(async (req, res) => {
     const offset = req.query.offset ?? '0';
+    const { aplicativo } = req.query;
     if (typeof offset !== 'string' || !/^\d{1,8}$/.test(offset)) {
       return res.status(400).json({ error: 'Página inválida.' });
     }
-    res.json(await getStore().properties(req.managementUser, Number(offset)));
+    if (aplicativo != null && !['saframor', 'safratab'].includes(aplicativo)) {
+      return res.status(400).json({ error: 'Aplicativo inválido.' });
+    }
+    res.json(await getStore().properties(req.managementUser, Number(offset), aplicativo));
   }));
   let lendo = false;
   router.get('/produtores/:id', safe(async (req,res) => {

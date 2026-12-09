@@ -39,6 +39,7 @@ app.get('/gestao/propriedades.js', (req, res) => {
 app.use('/api/backups', backupRouter());
 app.use('/api/gestao', managementRouter());
 app.use('/api/cadastros', propertyRegistrationRouter());
+app.use('/api/saframor/cadastros', propertyRegistrationRouter(undefined, { aplicativo: 'saframor' }));
 app.use('/api/suporte', suporteRouter());
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/previsao-tempo', previsaoRouter());

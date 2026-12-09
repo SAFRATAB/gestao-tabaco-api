@@ -32,7 +32,7 @@ class PropertyRegistrationStore extends SupabaseBackupStore {
   }
 }
 
-function propertyRegistrationRouter(getStore = () => new PropertyRegistrationStore()) {
+function propertyRegistrationRouter(getStore = () => new PropertyRegistrationStore(), { aplicativo = 'safratab' } = {}) {
   const router = express.Router();
   router.put('/propriedade',
     rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false }),
@@ -41,12 +41,15 @@ function propertyRegistrationRouter(getStore = () => new PropertyRegistrationSto
       res.set('Cache-Control', 'no-store');
       const credential = /^Bearer ([a-f0-9]{64})$/.exec(req.get('Authorization') || '')?.[1];
       if (!credential) return res.status(401).json({ error: 'Credencial de cadastro inválida.' });
-      const property = validateProperty(req.body);
+      const morango = aplicativo === 'saframor';
+      const property = morango && req.body?.remover === true
+        ? { aplicativo, removido: true }
+        : validateProperty(req.body);
       const revision = req.body?.revisao;
       if (!property || !Number.isSafeInteger(revision) || revision <= 0) return res.status(400).json({ error: 'Confira os dados da propriedade e informe um contato válido.' });
       try {
-        const credentialHash = createHash('sha256').update(credential).digest('hex');
-        await getStore().saveProperty(credentialHash, revision, property);
+        const credentialHash = createHash('sha256').update(morango ? `saframor:${credential}` : credential).digest('hex');
+        await getStore().saveProperty(credentialHash, revision, morango ? { ...property, aplicativo } : property);
         return res.status(204).end();
       } catch (_) {
         return res.status(503).json({ error: 'O cadastro está indisponível. Tente novamente.' });

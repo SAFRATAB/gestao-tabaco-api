@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Propriedades cadastradas | SafraTab</title>
+  <title>Propriedades cadastradas | SAFRATAB e SAFRAMOR</title>
   <script src="/gestao/propriedades.js" defer></script>
   <style>
     :root { font-family: system-ui, sans-serif; color: #193425; background: #f4f7f3; }
@@ -30,7 +30,7 @@
   </style>
 </head>
 <body>
-  <header>SafraTab · Gestão</header>
+  <header>SAFRATAB e SAFRAMOR · Gestão</header>
   <main>
     <h1>Propriedades cadastradas</h1>
     <form id="solicitar">
@@ -47,6 +47,12 @@
     <p id="status" role="status"></p>
     <section id="resultados" aria-label="Cadastros" hidden>
       <nav aria-label="Ações do painel">
+        <label for="aplicativo">Aplicativo</label>
+        <select id="aplicativo">
+          <option value="">Todos</option>
+          <option value="saframor">SAFRAMOR</option>
+          <option value="safratab">SAFRATAB</option>
+        </select>
         <button id="atualizar" type="button" class="secondary">Atualizar</button>
         <button id="sair" type="button" class="secondary">Sair</button>
       </nav>

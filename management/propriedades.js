@@ -5,6 +5,7 @@ const resultados = campo('resultados');
 const lista = campo('propriedades');
 const anterior = campo('anterior');
 const proximo = campo('proximo');
+const aplicativo = campo('aplicativo');
 let token;
 let offset = 0;
 let proximoOffset;
@@ -36,7 +37,7 @@ async function api(caminho, dados) {
 async function executar(acao) {
   if (ocupado) return;
   ocupado = true;
-  const botoes = document.querySelectorAll('button');
+  const botoes = document.querySelectorAll('button, select');
   botoes.forEach(botao => botao.disabled = true);
   status('Aguarde…');
   try {
@@ -69,6 +70,7 @@ function cartao({ property, created_at, updated_at }) {
   titulo.textContent = property.nome;
   const detalhes = document.createElement('dl');
   const linhas = [
+    ['Aplicativo', property.aplicativo === 'saframor' ? 'SAFRAMOR' : 'SAFRATAB'],
     ['Produtor', property.produtor],
     ['E-mail', property.email],
     ['WhatsApp', property.whatsapp && `+${property.whatsapp}`],
@@ -93,7 +95,9 @@ function cartao({ property, created_at, updated_at }) {
 }
 
 async function carregar(pagina) {
-  const resposta = await api(`/api/gestao/propriedades?offset=${pagina}`);
+  const parametros = new URLSearchParams({ offset: pagina });
+  if (aplicativo.value) parametros.set('aplicativo', aplicativo.value);
+  const resposta = await api(`/api/gestao/propriedades?${parametros}`);
   offset = pagina;
   proximoOffset = resposta.proximo;
   lista.replaceChildren(...resposta.propriedades.map(cartao));
@@ -137,3 +141,5 @@ campo('sair').addEventListener('click', sair);
 campo('atualizar').addEventListener('click', () => executar(() => carregar(0)));
 anterior.addEventListener('click', () => executar(() => carregar(Math.max(0, offset - 50))));
 proximo.addEventListener('click', () => executar(() => carregar(proximoOffset)));
+
+aplicativo.addEventListener('change', () => executar(() => carregar(0)));
