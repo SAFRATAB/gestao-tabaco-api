@@ -60,16 +60,16 @@ class TrialStore {
   close() { this.db.close(); }
 }
 
-function describeTrial(row, privateKey, now) {
+function describeTrial(row, privateKey, now, { audience = AUDIENCE, aplicativo, device = row.device_hash } = {}) {
     const publicKey = crypto.createPublicKey(privateKey);
     const publicBytes = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64url');
-    const payload = Buffer.from(JSON.stringify({ aud: AUDIENCE, dispositivo: row.device_hash,
+    const payload = Buffer.from(JSON.stringify({ aud: audience, dispositivo: device,
       inicio: row.started_at, expiraEm: row.expires_at, verificadoEm: now })).toString('base64url');
     const receipt = `${payload}.${crypto.sign(null, Buffer.from(payload), privateKey).toString('base64url')}`;
     const active = now >= row.started_at && now < row.expires_at;
     return { ativo: active, dias: TRIAL_DAYS, inicio: row.started_at, expiraEm: row.expires_at,
       servidorAgora: now, comprovante: receipt, chavePublica: publicBytes,
-      ...(active ? { serviceToken: issueServiceToken({ now, expiresAt: row.expires_at }) } : {}) };
+      ...(active ? { serviceToken: issueServiceToken({ now, expiresAt: row.expires_at, aplicativo }) } : {}) };
 }
 
 function trialRouter(getStore) {

@@ -108,3 +108,22 @@ test('rotas aguardam banco remoto e retornam 503 em falha assíncrona', async ()
     assert.equal((await failed.json()).comprovante, undefined);
   } finally { await new Promise(r => server.close(r)); }
 });
+
+test('SAFRAMOR tem prazo, comprovante e token de serviço separados do SAFRATAB', async () => {
+  const db = database();
+  const tabaco = store(db);
+  const morango = new SupabaseTrialStore({
+    url: 'https://example.supabase.co', key: 'test-only-secret',
+    request: db.request, aplicativo: 'saframor',
+  });
+  const anterior = await tabaco.activate(device);
+  db.advance(3 * 86400000);
+  const novo = await morango.activate(device);
+  assert.equal(novo.inicio - anterior.inicio, 3 * 86400000);
+  assert.equal(novo.expiraEm - novo.inicio, TRIAL_MS);
+  assert.equal(await tabaco.verify(device, novo.comprovante), null);
+  assert.equal(await morango.verify(device, anterior.comprovante), null);
+  assert.equal((await morango.verify(device, novo.comprovante)).inicio, novo.inicio);
+  assert.equal(verifyServiceToken(novo.serviceToken, { now: novo.inicio, aplicativo: 'saframor' }), true);
+  assert.equal(verifyServiceToken(novo.serviceToken, { now: novo.inicio }), false);
+});

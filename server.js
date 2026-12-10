@@ -52,6 +52,12 @@ app.use('/api/teste-gratuito', trialLimiter, trialRouter(() => {
   return trialStore;
 }));
 
+let saframorTrialStore;
+app.use('/api/saframor/teste-gratuito', trialLimiter, trialRouter(() => {
+  if (!saframorTrialStore) saframorTrialStore = createTrialStore(process.env, 'saframor');
+  return saframorTrialStore;
+}));
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE },

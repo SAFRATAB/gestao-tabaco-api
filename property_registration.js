@@ -3,7 +3,7 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { SupabaseBackupStore } = require('./backup_access');
 
-function validateProperty(body) {
+function validateProperty(body, contatoObrigatorio) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const { nome, produtor, email, whatsapp, municipio, areaTotal, latitudeTempo, longitudeTempo, observacao } = body;
   const text = (value, limit) => typeof value === 'string' && !value.includes('\0') && value.length <= limit;
@@ -13,7 +13,7 @@ function validateProperty(body) {
       !number(areaTotal, 0, Number.MAX_VALUE) ||
       (email != null && (!text(email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) ||
       (whatsapp != null && (typeof whatsapp !== 'string' || !/^55[1-9]\d{9,10}$/.test(whatsapp))) ||
-      (email == null && whatsapp == null)) return null;
+      (contatoObrigatorio && email == null && whatsapp == null)) return null;
   const semLocalizacao = latitudeTempo == null && longitudeTempo == null;
   if (!semLocalizacao && (!number(latitudeTempo, -90, 90) || !number(longitudeTempo, -180, 180))) return null;
   return {
@@ -44,9 +44,9 @@ function propertyRegistrationRouter(getStore = () => new PropertyRegistrationSto
       const morango = aplicativo === 'saframor';
       const property = morango && req.body?.remover === true
         ? { aplicativo, removido: true }
-        : validateProperty(req.body);
+        : validateProperty(req.body, !morango);
       const revision = req.body?.revisao;
-      if (!property || !Number.isSafeInteger(revision) || revision <= 0) return res.status(400).json({ error: 'Confira os dados da propriedade e informe um contato válido.' });
+      if (!property || !Number.isSafeInteger(revision) || revision <= 0) return res.status(400).json({ error: morango ? 'Confira os dados da propriedade.' : 'Confira os dados da propriedade e informe um contato válido.' });
       try {
         const credentialHash = createHash('sha256').update(morango ? `saframor:${credential}` : credential).digest('hex');
         await getStore().saveProperty(credentialHash, revision, morango ? { ...property, aplicativo } : property);

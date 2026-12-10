@@ -3,7 +3,7 @@ const { TrialStore, TRIAL_MS, AUDIENCE, describeTrial } = require('./trial_acces
 
 // A chave administrativa fica somente no Render, nunca no aplicativo.
 class SupabaseTrialStore {
-  constructor({ url, key, request = fetch } = {}) {
+  constructor({ url, key, request = fetch, aplicativo } = {}) {
     let parsed;
     try { parsed = new URL(url); } catch (_) { /* configuração validada abaixo */ }
     if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password ||
@@ -13,6 +13,8 @@ class SupabaseTrialStore {
     this.url = parsed.origin;
     this.key = key.trim();
     this.request = request;
+    this.aplicativo = aplicativo;
+    this.audience = aplicativo ? aplicativo + '-teste-gratuito-v1' : AUDIENCE;
   }
 
   async load(device, activate) {
@@ -46,34 +48,46 @@ class SupabaseTrialStore {
     }
   }
 
+  keyFor(device) {
+    return this.aplicativo
+      ? crypto.createHash('sha256').update(`${this.aplicativo}:${device}`).digest('hex')
+      : device;
+  }
+
+  describe(row, privateKey, device) {
+    return describeTrial(row, privateKey, row.server_now, {
+      audience: this.audience, aplicativo: this.aplicativo, device,
+    });
+  }
+
   async activate(device) {
-    const { row, privateKey } = await this.load(device, true);
-    return describeTrial(row, privateKey, row.server_now);
+    const { row, privateKey } = await this.load(this.keyFor(device), true);
+    return this.describe(row, privateKey, device);
   }
 
   async verify(device, receipt) {
     if (typeof receipt !== 'string' || receipt.length > 4096) return null;
     const parts = receipt.split('.');
     if (parts.length !== 2) return null;
-    const stored = await this.load(device, false);
+    const stored = await this.load(this.keyFor(device), false);
     if (!stored) return null;
     const { row, privateKey } = stored;
     try {
       if (!crypto.verify(null, Buffer.from(parts[0]), crypto.createPublicKey(privateKey), Buffer.from(parts[1], 'base64url'))) return null;
       const data = JSON.parse(Buffer.from(parts[0], 'base64url'));
-      if (data.aud !== AUDIENCE || data.dispositivo !== device ||
+      if (data.aud !== this.audience || data.dispositivo !== device ||
           data.inicio !== row.started_at || data.expiraEm !== row.expires_at) return null;
     } catch (_) { return null; }
-    return describeTrial(row, privateKey, row.server_now);
+    return this.describe(row, privateKey, device);
   }
 }
 
-function createTrialStore(env = process.env) {
+function createTrialStore(env = process.env, aplicativo) {
   if (env.SUPABASE_URL || env.SUPABASE_SERVICE_ROLE_KEY) {
-    return new SupabaseTrialStore({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY });
+    return new SupabaseTrialStore({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY, aplicativo });
   }
   // Compatibilidade com instalações que já tenham um disco; sem fallback efêmero.
-  if (env.SAFRATAB_TRIAL_DB_PATH) return new TrialStore(env.SAFRATAB_TRIAL_DB_PATH);
+  if (!aplicativo && env.SAFRATAB_TRIAL_DB_PATH) return new TrialStore(env.SAFRATAB_TRIAL_DB_PATH);
   throw new Error('Configure o Supabase para habilitar o teste gratuito sem disco no Render.');
 }
 

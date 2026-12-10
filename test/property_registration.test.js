@@ -109,10 +109,12 @@ test('SAFRAMOR mantém cadastro separado e retira dados do painel por revisão',
     });
   }
   assert.equal((await send({ ...property, aplicativo: 'safratab', revisao: 11 })).status, 204);
-  assert.equal((await send({ remover: true, revisao: 12 })).status, 204);
+  assert.equal((await send({ ...property, whatsapp: null, revisao: 12 })).status, 204);
+  assert.equal((await send({ remover: true, revisao: 13 })).status, 204);
   const hash = createHash('sha256').update(`saframor:${secret}`).digest('hex');
   assert.deepEqual(writes, [
     [hash, 11, { ...property, aplicativo: 'saframor' }],
-    [hash, 12, { aplicativo: 'saframor', removido: true }],
+    [hash, 12, { ...property, whatsapp: null, aplicativo: 'saframor' }],
+    [hash, 13, { aplicativo: 'saframor', removido: true }],
   ]);
 });
